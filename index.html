@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Contador de Dinero</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b5c2e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#fff;--tx:#111;--pr:#0b5c2e;--pt:#fff;--cd:#f1f3f2;--bd:#222;--wa:#b00020}
+[data-theme=dark]{--bg:#000;--tx:#fff;--pr:#5eea8f;--pt:#000;--cd:#1b1b1b;--bd:#ddd;--wa:#ff6b81}
+*{box-sizing:border-box}html{font-size:20px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding-bottom:6rem}
+main{padding:1rem;max-width:40rem;margin:auto}
+h2{margin:.2rem 0 .8rem;font-size:1.4rem}label{display:block;margin:.5rem 0 .2rem;font-weight:700}
+.c{background:var(--cd);border:2px solid var(--bd);border-radius:.8rem;padding:.8rem;margin:.6rem 0}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:2px solid var(--bd);border-radius:.6rem;padding:.55rem;min-height:2.8rem}
+input,select,textarea{width:100%}button{cursor:pointer;font-weight:700}
+.p{background:var(--pr);color:var(--pt);border-color:var(--pr)}.w{color:var(--wa);border-color:var(--wa)}
+.r{display:flex;gap:.4rem;align-items:center;margin:.35rem 0}.r b{width:4.5rem;text-align:right}
+.r input{text-align:center;width:4.5rem;flex:none}.r button{width:2.8rem;padding:0;flex:none}.r span{flex:1;text-align:right}
+.tot{font-size:1.8rem;font-weight:800;text-align:center}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}.chips button{flex:1}
+.on{background:var(--pr)!important;color:var(--pt)!important}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:3px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;font-size:13px;min-height:3.8rem;padding:.2rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;text-align:center}
+.cal button{padding:0;min-height:2.6rem;position:relative}
+.cal i{position:absolute;bottom:3px;left:50%;width:.45rem;height:.45rem;margin-left:-.22rem;border-radius:50%;background:var(--wa)}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}.k button{min-height:3.4rem;font-size:1.3rem}
+#toast{position:fixed;left:1rem;right:1rem;bottom:6rem;background:var(--pr);color:var(--pt);padding:.8rem;border-radius:.6rem;text-align:center;font-weight:700;opacity:0;pointer-events:none;transition:.3s}
+</style></head><body><main id="v"></main><nav id="nav"></nav><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=JSON.parse(localStorage.getItem('cd1'))}catch(e){}
+S=S||{set:{fs:20,theme:'light',api:'',key:''},cur:[{c:'CUP',r:1,on:1,d:[1000,500,200,100,50,20,10,5,3,1]},{c:'USD',r:0,on:1,d:[100,50,20,10,5,1]},{c:'EUR',r:0,on:1,d:[500,200,100,50,20,10,5]},{c:'MLC',r:0,on:0,d:[100,50,20,10,5,1]}],acc:[{id:1,name:'Caja principal'}],cnt:[]};
+const save=()=>localStorage.setItem('cd1',JSON.stringify(S));
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const fmt=(n,c)=>n.toLocaleString('es',{maximumFractionDigits:2})+(c?' '+c:'');
+const cu=c=>S.cur.find(x=>x.c===c)||S.cur[0];
+const conv=(v,a,b)=>{const x=cu(a).r,y=cu(b).r;return x&&y?v*x/y:null};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const an=id=>(S.acc.find(a=>a.id==id)||{name:'(cuenta borrada)'}).name;
+let tab='c',dr={acc:S.acc[0]&&S.acc[0].id,cur:'CUP',date:today(),q:{},exp:'',note:''},cm=new Date(),sd=today(),fa=null,ex='';
+const T=[['c','💵','Contar'],['k','📅','Calendario'],['a','👥','Cuentas'],['m','🧮','Calculadora'],['s','⚙️','Ajustes']];
+function go(t){tab=t;R();scrollTo(0,0)}
+function R(){document.documentElement.style.fontSize=S.set.fs+'px';document.documentElement.dataset.theme=S.set.theme;if(!cu(dr.cur).on)dr.cur='CUP';
+$('#nav').innerHTML=T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="go('${t[0]}')">${t[1]}<br>${t[2]}</button>`).join('');
+$('#v').innerHTML={c:vC,k:vK,a:vA,m:vM,s:vS}[tab]();if(tab=='c')upd();if(tab=='m')cv2()}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2000)}
+/* CONTAR */
+function vC(){const c=cu(dr.cur);return `<h2>Contar dinero</h2><div class=c><label>Cuenta</label><select onchange="dr.acc=+this.value">${S.acc.map(a=>`<option value=${a.id} ${a.id==dr.acc?'selected':''}>${E(a.name)}</option>`).join('')}</select><label>Fecha</label><input type=date value=${dr.date} onchange="dr.date=this.value"></div>
+<div class=chips>${S.cur.filter(x=>x.on).map(x=>`<button class="${x.c==dr.cur?'on':''}" onclick="dr.cur='${x.c}';dr.q={};R()">${x.c}</button>`).join('')}</div>
+<div class=c>${c.d.map(d=>`<div class=r><b>${fmt(d)}</b><button onclick="ch(${d},-1)">−</button><input id=i${d} inputmode=numeric value="${dr.q[d]||''}" placeholder=0 oninput="dr.q[${d}]=Math.max(0,parseInt(this.value)||0);upd()"><button onclick="ch(${d},1)">+</button><span id=s${d}></span></div>`).join('')}</div>
+<div class=c><div class=tot id=tt></div><div id=cv></div><label>Dinero esperado (opcional)</label><input inputmode=decimal value="${E(dr.exp)}" oninput="dr.exp=this.value;upd()"><div id=df class=tot style="font-size:1.2rem"></div><label>Notas</label><textarea rows=3 placeholder="Ej: faltaron 200" oninput="dr.note=this.value">${E(dr.note)}</textarea></div>
+<button class=p style="width:100%;font-size:1.2rem" onclick="sv()">Guardar conteo</button>`}
+function ch(d,n){dr.q[d]=Math.max(0,(dr.q[d]||0)+n);$('#i'+d).value=dr.q[d]||'';upd()}
+function upd(){const c=cu(dr.cur);let t=0;c.d.forEach(d=>{const n=dr.q[d]||0;t+=d*n;const e=$('#s'+d);if(e)e.textContent=n?fmt(d*n):''});
+$('#tt').textContent='Total: '+fmt(t,c.c);
+$('#cv').innerHTML=S.cur.filter(x=>x.on&&x.c!=c.c).map(x=>{const v=conv(t,c.c,x.c);return v==null?'':`<div class=r><span style="text-align:left">≈ ${fmt(v,x.c)}</span></div>`}).join('');
+const f=$('#df'),d=t-num(dr.exp);f.textContent=dr.exp?(d==0?'✔ Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),c.c)):''}
+function sv(){if(!dr.acc){toast('Primero crea una cuenta');return go('a')}const c=cu(dr.cur),t=c.d.reduce((s,d)=>s+d*(dr.q[d]||0),0);if(!t&&!confirm('El total es 0. ¿Guardar igual?'))return;
+S.cnt.push({id:Date.now(),acc:dr.acc,date:dr.date,cur:c.c,q:{...dr.q},total:t,exp:dr.exp,note:dr.note});save();dr.q={};dr.exp='';dr.note='';toast('Conteo guardado ✔');R()}
+function cd(x){const d=x.exp?x.total-num(x.exp):null;return `<div class=c><b>${E(an(x.acc))}</b> · ${x.date}<div class=tot style="text-align:left">${fmt(x.total,x.cur)}</div>${d!=null?`<div>${d==0?'Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),x.cur)}</div>`:''}<div>${Object.entries(x.q).filter(e=>e[1]).sort((a,b)=>b[0]-a[0]).map(e=>e[1]+' × '+fmt(+e[0])).join(' · ')}</div>${x.note?`<p>📝 ${E(x.note)}</p>`:''}<button class=w onclick="dl(${x.id})">Borrar</button></div>`}
+function dl(id){if(confirm('¿Borrar este conteo?')){S.cnt=S.cnt.filter(x=>x.id!=id);save();R()}}
+/* CALENDARIO */
+function vK(){const y=cm.getFullYear(),m=cm.getMonth(),f=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let g='';
+['L','M','X','J','V','S','D'].forEach(d=>g+=`<b>${d}</b>`);for(let i=0;i<f;i++)g+='<span></span>';
+for(let d=1;d<=n;d++){const s=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');g+=`<button class="${s==sd?'on':''}" onclick="sd='${s}';R()">${d}${S.cnt.some(x=>x.date==s)?'<i></i>':''}</button>`}
+const l=S.cnt.filter(x=>x.date==sd);
+return `<h2>Calendario</h2><div class=r><button onclick="mv(-1)">◀</button><span style="text-align:center;font-weight:700">${cm.toLocaleDateString('es',{month:'long',year:'numeric'})}</span><button onclick="mv(1)">▶</button></div><div class=cal>${g}</div><h2 style="margin-top:1rem">${sd}</h2>${l.length?l.map(cd).join(''):'<p>No hay conteos este día.</p>'}`}
+function mv(n){cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);R()}
+/* CUENTAS */
+function vA(){const l=fa?S.cnt.filter(x=>x.acc==fa).sort((a,b)=>b.date>a.date?1:-1):[];
+return `<h2>Cuentas</h2><div class=c><input id=na placeholder="Nombre (persona, empresa...)"><button class=p style="width:100%;margin-top:.4rem" onclick="aa()">Añadir cuenta</button></div>${S.acc.map(a=>`<div class=c><b>${E(a.name)}</b> (${S.cnt.filter(x=>x.acc==a.id).length} conteos)<div class=chips><button class="${fa==a.id?'on':''}" onclick="fa=${fa==a.id?'null':a.id};R()">Ver</button><button onclick="ra(${a.id})">Renombrar</button><button class=w onclick="da(${a.id})">Borrar</button></div></div>`).join('')}${fa?'<h2>Historial</h2>'+(l.map(cd).join('')||'<p>Sin conteos.</p>'):''}`}
+function aa(){const n=$('#na').value.trim();if(!n)return;S.acc.push({id:Date.now(),name:n});if(!dr.acc)dr.acc=S.acc[0].id;save();R()}
+function ra(id){const a=S.acc.find(x=>x.id==id),n=prompt('Nuevo nombre',a.name);if(n&&n.trim()){a.name=n.trim();save();R()}}
+function da(id){if(confirm('¿Borrar la cuenta? Sus conteos se conservan en el calendario.')){S.acc=S.acc.filter(x=>x.id!=id);if(dr.acc==id)dr.acc=S.acc[0]&&S.acc[0].id;if(fa==id)fa=null;save();R()}}
+/* CONVERSOR + CALCULADORA */
+function vM(){const on=S.cur.filter(x=>x.on),o=s=>on.map(x=>`<option ${x.c==s?'selected':''}>${x.c}</option>`).join('');
+return `<h2>Convertir</h2><div class=c><input id=ca inputmode=decimal placeholder="Cantidad" oninput="cv2()"><div class=r><select id=cf onchange="cv2()">${o('USD')}</select><button onclick="sw()">⇄</button><select id=ct onchange="cv2()">${o('CUP')}</select></div><div class=tot id=cr></div></div>
+<h2>Calculadora</h2><div class=c><input id=cx readonly value="${E(ex)}" style="font-size:1.6rem;text-align:right"><div class=k style="margin-top:.5rem">${'C,⌫,÷,×,7,8,9,−,4,5,6,+,1,2,3,=,0,.,00'.split(',').map(b=>`<button class="${'=÷×−+'.includes(b)?'p':''}" ${b=='0'?'style="grid-column:span 2"':''} onclick="kp('${b}')">${b}</button>`).join('')}</div></div>`}
+function cv2(){const v=conv(num($('#ca').value),$('#cf').value,$('#ct').value);$('#cr').textContent=v==null?'Configure la tasa en Ajustes':fmt(v,$('#ct').value)}
+function sw(){const f=$('#cf'),t=$('#ct'),x=f.value;f.value=t.value;t.value=x;cv2()}
+function kp(b){if(b=='C')ex='';else if(b=='⌫')ex=ex.slice(0,-1);else if(b=='='){try{const e=ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(/^[0-9+\-*\/.() ]+$/.test(e)){const r=Function('return '+e)();ex=isFinite(r)?String(+r.toFixed(6)):'Error'}}catch(_){ex='Error'}}else{if(ex=='Error')ex='';ex+=b}$('#cx').value=ex}
+/* AJUSTES */
+function vS(){const s=S.set;return `<h2>Ajustes</h2><div class=c><label>Tamaño de letra: ${s.fs}</label><input type=range min=16 max=32 value=${s.fs} onchange="S.set.fs=+this.value;save();R()"><label>Tema</label><select onchange="S.set.theme=this.value;save();R()"><option value=light ${s.theme=='light'?'selected':''}>Claro</option><option value=dark ${s.theme=='dark'?'selected':''}>Oscuro</option></select></div>
+<h2>Monedas</h2>${S.cur.map((x,i)=>`<div class=c><b>${x.c}</b>${i?`<label style="float:right"><input type=checkbox style="width:auto;min-height:0" ${x.on?'checked':''} onchange="S.cur[${i}].on=this.checked?1:0;save()"> Usar</label><label>Valor de 1 ${x.c} en CUP (tasa manual)</label><input inputmode=decimal value="${x.r||''}" onchange="S.cur[${i}].r=num(this.value);save()">`:''}<label>Denominaciones (separadas por coma)</label><input value="${x.d.join(', ')}" onchange="S.cur[${i}].d=[...new Set(this.value.split(',').map(num).filter(v=>v>0))].sort((a,b)=>b-a);dr.q={};save()">${i>3?`<button class=w style="margin-top:.4rem" onclick="rc(${i})">Quitar moneda</button>`:''}</div>`).join('')}
+<button style="width:100%" onclick="ac()">+ Añadir otra moneda</button>
+<h2 style="margin-top:1rem">Tasa automática (más adelante)</h2><div class=c><label>URL de la API de elTOQUE</label><input value="${E(s.api)}" onchange="S.set.api=this.value;save()"><label>Clave (token) de la API</label><input value="${E(s.key)}" onchange="S.set.key=this.value;save()"><p>Se guarda para el futuro. Por ahora use la tasa manual.</p></div>`}
+function ac(){const c=(prompt('Código de la moneda (ej: CAD, MXN)')||'').trim().toUpperCase();if(!c||S.cur.some(x=>x.c==c))return;S.cur.push({c,r:0,on:1,d:[100,50,20,10,5,1]});save();R()}
+function rc(i){if(confirm('¿Quitar esta moneda?')){S.cur.splice(i,1);dr.cur='CUP';dr.q={};save();R()}}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+R();
+</script></body></html>
