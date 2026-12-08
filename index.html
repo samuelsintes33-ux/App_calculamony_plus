@@ -21,8 +21,13 @@ nav button{flex:1;border:0;border-radius:0;font-size:13px;min-height:3.8rem;padd
 .cal button{padding:0;min-height:2.6rem;position:relative}
 .cal i{position:absolute;bottom:3px;left:50%;width:.45rem;height:.45rem;margin-left:-.22rem;border-radius:50%;background:var(--wa)}
 .k{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}.k button{min-height:3.4rem;font-size:1.3rem}
-#toast{position:fixed;left:1rem;right:1rem;bottom:6rem;background:var(--pr);color:var(--pt);padding:.8rem;border-radius:.6rem;text-align:center;font-weight:700;opacity:0;pointer-events:none;transition:.3s}
-</style></head><body><main id="v"></main><nav id="nav"></nav><div id="toast"></div>
+#toast{z-index:10;position:fixed;left:1rem;right:1rem;bottom:6rem;background:var(--pr);color:var(--pt);padding:.8rem;border-radius:.6rem;text-align:center;font-weight:700;opacity:0;pointer-events:none;transition:.3s}
+body.fit{padding-bottom:0;overflow:hidden}body.fit main{position:fixed;top:0;left:0;right:0;bottom:calc(3.8rem + 3px + env(safe-area-inset-bottom));overflow-y:auto;padding:.5rem;max-width:none}
+.x{display:inline-flex;align-items:center;gap:.4rem;border:2px solid var(--bd);border-radius:2rem;padding:.2rem .3rem .2rem .8rem;margin:.2rem;font-weight:700}.x button{min-height:2.2rem;width:2.2rem;padding:0;border-radius:50%}
+#ub{display:none;position:fixed;top:calc(.5rem + env(safe-area-inset-top));right:.5rem;z-index:8;background:var(--pr);color:var(--pt);border:2px solid var(--bd);border-radius:.6rem;padding:.5rem .8rem;font-weight:700;font-size:.8rem;text-align:center;cursor:pointer}
+#md{display:none;position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.65);padding:1rem;overflow-y:auto}#md>div{background:var(--bg);border:3px solid var(--bd);border-radius:.8rem;padding:.8rem;max-width:40rem;margin:auto}
+details{margin:.5rem 0}summary{font-weight:700;cursor:pointer;padding:.4rem 0}
+</style></head><body><main id="v"></main><nav id="nav"></nav><div id="toast"></div><div id=ub onclick="doUp()">🔔 Nueva versión<br>Toque para actualizar</div><div id=md></div>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S;try{S=JSON.parse(localStorage.getItem('cd1'))}catch(e){}
@@ -31,30 +36,33 @@ const save=()=>localStorage.setItem('cd1',JSON.stringify(S));
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 const fmt=(n,c)=>n.toLocaleString('es',{maximumFractionDigits:2})+(c?' '+c:'');
 const cu=c=>S.cur.find(x=>x.c===c)||S.cur[0];
-const conv=(v,a,b)=>{const x=cu(a).r,y=cu(b).r;return x&&y?v*x/y:null};
+const rr=(c,m)=>(m&&m[c])||cu(c).r;const conv=(v,a,b,m)=>{const x=rr(a,m),y=rr(b,m);return x&&y?v*x/y:null};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const an=id=>(S.acc.find(a=>a.id==id)||{name:'(cuenta borrada)'}).name;
-let tab='c',dr={acc:S.acc[0]&&S.acc[0].id,cur:'CUP',date:today(),q:{},exp:'',note:''},cm=new Date(),sd=today(),fa=null,ex='';
+let tab='c',dr={acc:S.acc[0]&&S.acc[0].id,cur:'CUP',date:today(),q:{},exp:'',note:'',rt:{}},cvm={},cm=new Date(),sd=today(),fa=null,ex='';
 const T=[['c','💵','Contar'],['k','📅','Calendario'],['a','👥','Cuentas'],['m','🧮','Calculadora'],['s','⚙️','Ajustes']];
-function go(t){tab=t;R();scrollTo(0,0)}
+function go(t){tab=t;R();scrollTo(0,0);$('#v').scrollTop=0}
+function fit(){const w=$('#w'),v=$('#v');if(!w)return;w.style.zoom=1;if(!S.set.fit)return;const h=w.offsetHeight,a=v.clientHeight-16;w.style.zoom=h>a?Math.max(.5,a/h):1}
+addEventListener('resize',fit);
 function R(){document.documentElement.style.fontSize=S.set.fs+'px';document.documentElement.dataset.theme=S.set.theme;if(!cu(dr.cur).on)dr.cur='CUP';
 $('#nav').innerHTML=T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="go('${t[0]}')">${t[1]}<br>${t[2]}</button>`).join('');
-$('#v').innerHTML={c:vC,k:vK,a:vA,m:vM,s:vS}[tab]();if(tab=='c')upd();if(tab=='m')cv2()}
+document.body.classList.toggle('fit',!!S.set.fit);$('#v').innerHTML='<div id=w>'+{c:vC,k:vK,a:vA,m:vM,s:vS}[tab]()+'</div>';if(tab=='c')upd();if(tab=='m')cv2();fit()}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2000)}
 /* CONTAR */
 function vC(){const c=cu(dr.cur);return `<h2>Contar dinero</h2><div class=c><label>Cuenta</label><select onchange="dr.acc=+this.value">${S.acc.map(a=>`<option value=${a.id} ${a.id==dr.acc?'selected':''}>${E(a.name)}</option>`).join('')}</select><label>Fecha</label><input type=date value=${dr.date} onchange="dr.date=this.value"></div>
 <div class=chips>${S.cur.filter(x=>x.on).map(x=>`<button class="${x.c==dr.cur?'on':''}" onclick="dr.cur='${x.c}';dr.q={};R()">${x.c}</button>`).join('')}</div>
 <div class=c>${c.d.map(d=>`<div class=r><b>${fmt(d)}</b><button onclick="ch(${d},-1)">−</button><input id=i${d} inputmode=numeric value="${dr.q[d]||''}" placeholder=0 oninput="dr.q[${d}]=Math.max(0,parseInt(this.value)||0);upd()"><button onclick="ch(${d},1)">+</button><span id=s${d}></span></div>`).join('')}</div>
-<div class=c><div class=tot id=tt></div><div id=cv></div><label>Dinero esperado (opcional)</label><input inputmode=decimal value="${E(dr.exp)}" oninput="dr.exp=this.value;upd()"><div id=df class=tot style="font-size:1.2rem"></div><label>Notas</label><textarea rows=3 placeholder="Ej: faltaron 200" oninput="dr.note=this.value">${E(dr.note)}</textarea></div>
+<div class=c><div class=tot id=tt></div><div id=cv></div>${rp(dr.rt,'dr.rt','upd()')}<label>Dinero esperado (opcional)</label><input inputmode=decimal value="${E(dr.exp)}" oninput="dr.exp=this.value;upd()"><div id=df class=tot style="font-size:1.2rem"></div><label>Notas</label><textarea rows=3 placeholder="Ej: faltaron 200" oninput="dr.note=this.value">${E(dr.note)}</textarea></div>
 <button class=p style="width:100%;font-size:1.2rem" onclick="sv()">Guardar conteo</button>`}
 function ch(d,n){dr.q[d]=Math.max(0,(dr.q[d]||0)+n);$('#i'+d).value=dr.q[d]||'';upd()}
 function upd(){const c=cu(dr.cur);let t=0;c.d.forEach(d=>{const n=dr.q[d]||0;t+=d*n;const e=$('#s'+d);if(e)e.textContent=n?fmt(d*n):''});
 $('#tt').textContent='Total: '+fmt(t,c.c);
-$('#cv').innerHTML=S.cur.filter(x=>x.on&&x.c!=c.c).map(x=>{const v=conv(t,c.c,x.c);return v==null?'':`<div class=r><span style="text-align:left">≈ ${fmt(v,x.c)}</span></div>`}).join('');
-const f=$('#df'),d=t-num(dr.exp);f.textContent=dr.exp?(d==0?'✔ Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),c.c)):''}
+$('#cv').innerHTML=S.cur.filter(x=>x.on&&x.c!=c.c).map(x=>{const v=conv(t,c.c,x.c,dr.rt);return v==null?'':`<div class=r><span style="text-align:left">≈ ${fmt(v,x.c)}</span></div>`}).join('');
+const f=$('#df'),d=t-num(dr.exp);f.textContent=dr.exp?(d==0?'✔ Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),c.c)):'';fit()}
 function sv(){if(!dr.acc){toast('Primero crea una cuenta');return go('a')}const c=cu(dr.cur),t=c.d.reduce((s,d)=>s+d*(dr.q[d]||0),0);if(!t&&!confirm('El total es 0. ¿Guardar igual?'))return;
-S.cnt.push({id:Date.now(),acc:dr.acc,date:dr.date,cur:c.c,q:{...dr.q},total:t,exp:dr.exp,note:dr.note});save();dr.q={};dr.exp='';dr.note='';toast('Conteo guardado ✔');R()}
-function cd(x){const d=x.exp?x.total-num(x.exp):null;return `<div class=c><b>${E(an(x.acc))}</b> · ${x.date}<div class=tot style="text-align:left">${fmt(x.total,x.cur)}</div>${d!=null?`<div>${d==0?'Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),x.cur)}</div>`:''}<div>${Object.entries(x.q).filter(e=>e[1]).sort((a,b)=>b[0]-a[0]).map(e=>e[1]+' × '+fmt(+e[0])).join(' · ')}</div>${x.note?`<p>📝 ${E(x.note)}</p>`:''}<button class=w onclick="dl(${x.id})">Borrar</button></div>`}
+S.cnt.push({id:Date.now(),acc:dr.acc,date:dr.date,cur:c.c,q:{...dr.q},total:t,exp:dr.exp,note:dr.note,rt:{...dr.rt}});save();dr.q={};dr.exp='';dr.note='';dr.rt={};toast('Conteo guardado ✔');R()}
+const rts=x=>Object.entries(x.rt||{}).filter(e=>e[1]).map(e=>'1 '+e[0]+' = '+fmt(e[1])+' CUP').join(', ');
+function cd(x){const d=x.exp?x.total-num(x.exp):null;return `<div class=c><b>${E(an(x.acc))}</b> · ${x.date}<div class=tot style="text-align:left">${fmt(x.total,x.cur)}</div>${d!=null?`<div>${d==0?'Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),x.cur)}</div>`:''}<div>${Object.entries(x.q).filter(e=>e[1]).sort((a,b)=>b[0]-a[0]).map(e=>e[1]+' × '+fmt(+e[0])).join(' · ')}</div>${rts(x)?`<div>💱 ${rts(x)}</div>`:''}${x.note?`<p>📝 ${E(x.note)}</p>`:''}<div class=chips><button class=p onclick="rp1(${x.id})">📤 Informe</button><button class=w onclick="dl(${x.id})">Borrar</button></div></div>`}
 function dl(id){if(confirm('¿Borrar este conteo?')){S.cnt=S.cnt.filter(x=>x.id!=id);save();R()}}
 /* CALENDARIO */
 function vK(){const y=cm.getFullYear(),m=cm.getMonth(),f=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let g='';
@@ -65,24 +73,50 @@ return `<h2>Calendario</h2><div class=r><button onclick="mv(-1)">◀</button><sp
 function mv(n){cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);R()}
 /* CUENTAS */
 function vA(){const l=fa?S.cnt.filter(x=>x.acc==fa).sort((a,b)=>b.date>a.date?1:-1):[];
-return `<h2>Cuentas</h2><div class=c><input id=na placeholder="Nombre (persona, empresa...)"><button class=p style="width:100%;margin-top:.4rem" onclick="aa()">Añadir cuenta</button></div>${S.acc.map(a=>`<div class=c><b>${E(a.name)}</b> (${S.cnt.filter(x=>x.acc==a.id).length} conteos)<div class=chips><button class="${fa==a.id?'on':''}" onclick="fa=${fa==a.id?'null':a.id};R()">Ver</button><button onclick="ra(${a.id})">Renombrar</button><button class=w onclick="da(${a.id})">Borrar</button></div></div>`).join('')}${fa?'<h2>Historial</h2>'+(l.map(cd).join('')||'<p>Sin conteos.</p>'):''}`}
+return `<h2>Cuentas</h2><div class=c><input id=na placeholder="Nombre (persona, empresa...)"><button class=p style="width:100%;margin-top:.4rem" onclick="aa()">Añadir cuenta</button></div>${S.acc.map(a=>`<div class=c><b>${E(a.name)}</b> (${S.cnt.filter(x=>x.acc==a.id).length} conteos)<div class=chips><button class="${fa==a.id?'on':''}" onclick="fa=${fa==a.id?'null':a.id};R()">Ver</button><button class=p onclick="rpa(${a.id})">📤 Informe</button><button onclick="ra(${a.id})">Renombrar</button><button class=w onclick="da(${a.id})">Borrar</button></div></div>`).join('')}${fa?'<h2>Historial</h2>'+(l.map(cd).join('')||'<p>Sin conteos.</p>'):''}`}
 function aa(){const n=$('#na').value.trim();if(!n)return;S.acc.push({id:Date.now(),name:n});if(!dr.acc)dr.acc=S.acc[0].id;save();R()}
 function ra(id){const a=S.acc.find(x=>x.id==id),n=prompt('Nuevo nombre',a.name);if(n&&n.trim()){a.name=n.trim();save();R()}}
 function da(id){if(confirm('¿Borrar la cuenta? Sus conteos se conservan en el calendario.')){S.acc=S.acc.filter(x=>x.id!=id);if(dr.acc==id)dr.acc=S.acc[0]&&S.acc[0].id;if(fa==id)fa=null;save();R()}}
 /* CONVERSOR + CALCULADORA */
 function vM(){const on=S.cur.filter(x=>x.on),o=s=>on.map(x=>`<option ${x.c==s?'selected':''}>${x.c}</option>`).join('');
-return `<h2>Convertir</h2><div class=c><input id=ca inputmode=decimal placeholder="Cantidad" oninput="cv2()"><div class=r><select id=cf onchange="cv2()">${o('USD')}</select><button onclick="sw()">⇄</button><select id=ct onchange="cv2()">${o('CUP')}</select></div><div class=tot id=cr></div></div>
-<h2>Calculadora</h2><div class=c><input id=cx readonly value="${E(ex)}" style="font-size:1.6rem;text-align:right"><div class=k style="margin-top:.5rem">${'C,⌫,÷,×,7,8,9,−,4,5,6,+,1,2,3,=,0,.,00'.split(',').map(b=>`<button class="${'=÷×−+'.includes(b)?'p':''}" ${b=='0'?'style="grid-column:span 2"':''} onclick="kp('${b}')">${b}</button>`).join('')}</div></div>`}
-function cv2(){const v=conv(num($('#ca').value),$('#cf').value,$('#ct').value);$('#cr').textContent=v==null?'Configure la tasa en Ajustes':fmt(v,$('#ct').value)}
+return `<h2>Convertir</h2><div class=c><input id=ca inputmode=decimal placeholder="Cantidad" oninput="cv2()"><div class=r><select id=cf onchange="cv2()">${o('USD')}</select><button onclick="sw()">⇄</button><select id=ct onchange="cv2()">${o('CUP')}</select></div><div class=tot id=cr></div>${rp(cvm,'cvm','cv2()')}</div>
+<h2>Calculadora</h2><div class=c><input id=cx readonly value="${E(ex)}" style="font-size:1.6rem;text-align:right"><div class=k style="margin-top:.5rem">${'C,⌫,%,÷,7,8,9,×,4,5,6,−,1,2,3,+,0,.,00,='.split(',').map(b=>`<button class="${'=÷×−+'.includes(b)?'p':''}" onclick="kp('${b}')">${b}</button>`).join('')}</div></div>`}
+function cv2(){const v=conv(num($('#ca').value),$('#cf').value,$('#ct').value,cvm);$('#cr').textContent=v==null?'Configure la tasa en Ajustes':fmt(v,$('#ct').value)}
 function sw(){const f=$('#cf'),t=$('#ct'),x=f.value;f.value=t.value;t.value=x;cv2()}
-function kp(b){if(b=='C')ex='';else if(b=='⌫')ex=ex.slice(0,-1);else if(b=='='){try{const e=ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(/^[0-9+\-*\/.() ]+$/.test(e)){const r=Function('return '+e)();ex=isFinite(r)?String(+r.toFixed(6)):'Error'}}catch(_){ex='Error'}}else{if(ex=='Error')ex='';ex+=b}$('#cx').value=ex}
+function kp(b){if(b=='C')ex='';else if(b=='⌫')ex=ex.slice(0,-1);else if(b=='='){try{const e=ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/(\d+\.?\d*)([+-])(\d+\.?\d*)%/g,'$1$2($1*$3/100)').replace(/(\d+\.?\d*)%/g,'($1/100)');if(/^[0-9+\-*\/.() ]+$/.test(e)){const r=Function('return '+e)();ex=isFinite(r)?String(+r.toFixed(6)):'Error'}}catch(_){ex='Error'}}else{if(ex=='Error')ex='';ex+=b}$('#cx').value=ex}
 /* AJUSTES */
-function vS(){const s=S.set;return `<h2>Ajustes</h2><div class=c><label>Tamaño de letra: ${s.fs}</label><input type=range min=16 max=32 value=${s.fs} onchange="S.set.fs=+this.value;save();R()"><label>Tema</label><select onchange="S.set.theme=this.value;save();R()"><option value=light ${s.theme=='light'?'selected':''}>Claro</option><option value=dark ${s.theme=='dark'?'selected':''}>Oscuro</option></select></div>
-<h2>Monedas</h2>${S.cur.map((x,i)=>`<div class=c><b>${x.c}</b>${i?`<label style="float:right"><input type=checkbox style="width:auto;min-height:0" ${x.on?'checked':''} onchange="S.cur[${i}].on=this.checked?1:0;save()"> Usar</label><label>Valor de 1 ${x.c} en CUP (tasa manual)</label><input inputmode=decimal value="${x.r||''}" onchange="S.cur[${i}].r=num(this.value);save()">`:''}<label>Denominaciones (separadas por coma)</label><input value="${x.d.join(', ')}" onchange="S.cur[${i}].d=[...new Set(this.value.split(',').map(num).filter(v=>v>0))].sort((a,b)=>b-a);dr.q={};save()">${i>3?`<button class=w style="margin-top:.4rem" onclick="rc(${i})">Quitar moneda</button>`:''}</div>`).join('')}
+function vS(){const s=S.set;return `<h2>Ajustes</h2><div class=c><label>Tamaño de letra: ${s.fs}</label><input type=range min=16 max=32 value=${s.fs} onchange="S.set.fs=+this.value;save();R()"><label>Tema</label><select onchange="S.set.theme=this.value;save();R()"><option value=light ${s.theme=='light'?'selected':''}>Claro</option><option value=dark ${s.theme=='dark'?'selected':''}>Oscuro</option></select><label>Pantalla</label><select onchange="S.set.fit=+this.value;save();R()"><option value=0 ${s.fit?'':'selected'}>Deslizable (normal)</option><option value=1 ${s.fit?'selected':''}>Fija (todo en una pantalla)</option></select></div>
+<h2>Monedas</h2>${S.cur.map((x,i)=>`<div class=c><b>${x.c}</b>${i?`<label style="float:right"><input type=checkbox style="width:auto;min-height:0" ${x.on?'checked':''} onchange="S.cur[${i}].on=this.checked?1:0;save()"> Usar</label><label>Valor de 1 ${x.c} en CUP (tasa manual)</label><input inputmode=decimal value="${x.r||''}" onchange="S.cur[${i}].r=num(this.value);save()">`:''}<label>Denominaciones</label><div>${x.d.map(d=>`<span class=x>${fmt(d)}<button class=w onclick="rd(${i},${d})">✕</button></span>`).join('')}</div><div style="display:flex;gap:.4rem;margin-top:.3rem"><input id=nd${i} inputmode=decimal placeholder="Nueva denominación"><button class=p style="padding:0 .8rem" onclick="ad(${i})">Añadir</button></div>${i>3?`<button class=w style="margin-top:.4rem" onclick="rc(${i})">Quitar moneda</button>`:''}</div>`).join('')}
 <button style="width:100%" onclick="ac()">+ Añadir otra moneda</button>
+<h2 style="margin-top:1rem">Actualización</h2><div class=c><p>Versión ${VER}</p>${newv?'<button class=p style="width:100%" onclick="doUp()">⬇ Actualizar ahora</button>':'<button style="width:100%" onclick="chk()">Buscar actualización</button>'}</div><h2 style="margin-top:1rem">Copia de seguridad</h2><div class=c><p>Guarde una copia cada semana para no perder nada.</p><button class=p style="width:100%" onclick="ex2()">Exportar copia</button><button style="width:100%;margin-top:.4rem" onclick="$('#imp').click()">Restaurar copia</button><input type=file id=imp accept=".json,application/json" hidden onchange="im(this)"></div>
 <h2 style="margin-top:1rem">Tasa automática (más adelante)</h2><div class=c><label>URL de la API de elTOQUE</label><input value="${E(s.api)}" onchange="S.set.api=this.value;save()"><label>Clave (token) de la API</label><input value="${E(s.key)}" onchange="S.set.key=this.value;save()"><p>Se guarda para el futuro. Por ahora use la tasa manual.</p></div>`}
 function ac(){const c=(prompt('Código de la moneda (ej: CAD, MXN)')||'').trim().toUpperCase();if(!c||S.cur.some(x=>x.c==c))return;S.cur.push({c,r:0,on:1,d:[100,50,20,10,5,1]});save();R()}
 function rc(i){if(confirm('¿Quitar esta moneda?')){S.cur.splice(i,1);dr.cur='CUP';dr.q={};save();R()}}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+async function ex2(){const n='contador-copia-'+today()+'.json',f=new File([JSON.stringify(S)],n,{type:'application/json'});
+try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return}}catch(e){if(e.name=='AbortError')return}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();toast('Copia guardada ✔')}
+function im(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cur)||!Array.isArray(d.acc)||!Array.isArray(d.cnt)||!d.set)throw 0;
+if(!confirm('Esto reemplaza todos los datos actuales por los de la copia. ¿Continuar?'))return;S=d;dr={acc:S.acc[0]&&S.acc[0].id,cur:'CUP',date:today(),q:{},exp:'',note:'',rt:{}};fa=null;save();R();toast('Copia restaurada ✔')}catch(e){alert('El archivo no es una copia válida.')}i.value=''};r.readAsText(f)}
+function rp(m,nm,cb){const l=S.cur.filter(x=>x.on&&x.c!='CUP');if(!l.length)return '';return `<details><summary>💱 Cambiar la tasa</summary>${l.map(x=>`<label>1 ${x.c} = ? CUP</label><input inputmode=decimal value="${m[x.c]||x.r||''}" oninput="${nm}['${x.c}']=num(this.value);${cb}">`).join('')}<button style="width:100%;margin-top:.4rem" onclick="${nm}={};R()">Usar las tasas de Ajustes</button><p>Solo cambia esta cuenta o conversión. Las tasas de Ajustes no se tocan.</p></details>`}
+function keep(f){const y=$('#v').scrollTop||scrollY;f();R();scrollTo(0,y);$('#v').scrollTop=y}
+function ad(i){const v=num($('#nd'+i).value),c=S.cur[i];if(v<=0)return toast('Escriba un número mayor que 0');if(c.d.includes(v))return toast('Esa denominación ya está');keep(()=>{c.d.push(v);c.d.sort((a,b)=>b-a);dr.q={};save()})}
+function rd(i,d){keep(()=>{S.cur[i].d=S.cur[i].d.filter(x=>x!=d);dr.q={};save()})}
+function blk(x){const L=['📅 '+x.date+' · '+an(x.acc)];Object.entries(x.q).filter(e=>e[1]).sort((a,b)=>b[0]-a[0]).forEach(e=>L.push('   '+e[1]+' × '+fmt(+e[0])+' = '+fmt(e[1]*e[0])));L.push('Total contado: '+fmt(x.total,x.cur));
+if(x.exp){const d=x.total-num(x.exp);L.push('Esperado: '+fmt(num(x.exp),x.cur));L.push('Resultado: '+(d==0?'Cuadra exacto':(d<0?'Faltan ':'Sobran ')+fmt(Math.abs(d),x.cur)))}
+if(rts(x))L.push('Tasa: '+rts(x));if(x.note)L.push('Notas: '+x.note);return L.join('\n')}
+function rep(l,t){l=[...l].sort((a,b)=>a.date>b.date?1:a.date<b.date?-1:a.id-b.id);let s='📋 INFORME'+(t?' - '+t:'')+'\n\n'+l.map(blk).join('\n\n-----------\n\n');
+if(l.length>1){const m={};l.forEach(x=>{const o=m[x.cur]=m[x.cur]||{t:0,e:0,te:0};o.t+=x.total;if(x.exp){o.e+=num(x.exp);o.te+=x.total}});
+s+='\n\n===========\nRESUMEN ('+l.length+' conteos)\n'+Object.entries(m).map(([c,o])=>'Total '+c+': '+fmt(o.t,c)+(o.e?'\nEsperado: '+fmt(o.e,c)+'\nDiferencia: '+fmt(o.te-o.e,c):'')).join('\n')}return s}
+function show(s){$('#md').innerHTML=`<div><h2>Informe</h2><textarea id=rt rows=14 readonly style="font-size:.8rem">${E(s)}</textarea><div class=chips><button class=p onclick="shr()">📤 Compartir</button><button onclick="cp()">Copiar</button><button onclick="$('#md').style.display='none'">Cerrar</button></div></div>`;$('#md').style.display='block'}
+async function shr(){const t=$('#rt').value;try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name=='AbortError')return}cp()}
+function cp(){const a=$('#rt');a.select();try{navigator.clipboard.writeText(a.value)}catch(e){document.execCommand('copy')}toast('Copiado ✔')}
+function rp1(id){show(rep([S.cnt.find(x=>x.id==id)],''))}
+function rpa(id){const l=S.cnt.filter(x=>x.acc==id);if(!l.length)return toast('Esa cuenta no tiene conteos');show(rep(l,an(id)))}
+const VER='3.0';let reg,newv=false,go2=false;
+function ban(){newv=true;$('#ub').style.display='block';if(tab=='s')R()}
+function doUp(){if(reg&&reg.waiting){go2=true;reg.waiting.postMessage('skip')}}
+function chk(){if(!reg)return toast('Solo funciona con la app instalada desde internet');toast('Buscando...');reg.update().then(()=>setTimeout(()=>{if(!newv)toast('Ya tiene la última versión')},2500)).catch(()=>toast('No se pudo buscar. ¿Hay internet?'))}
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{reg=r;if(r.waiting&&navigator.serviceWorker.controller)ban();r.addEventListener('updatefound',()=>{const w=r.installing;w.addEventListener('statechange',()=>{if(w.state=='installed'&&navigator.serviceWorker.controller)ban()})});r.update()})});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(go2)location.reload()})}
 R();
 </script></body></html>
